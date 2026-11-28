@@ -11,7 +11,7 @@ window.POINT_RD = {
     api: "",
 
     // WhatsApp da loja (somente números, com 55 + DDD)
-    whatsapp: "5571987950221",
+    whatsapp: "5571984468209",
 
     // Taxa de entrega em reais (0 = grátis)
     taxaEntrega: 0,
@@ -39,8 +39,8 @@ window.POINT_RD = {
     // PIX DA LOJA (opcional, mas recomendado)
     // ============================
     // Chave PIX da loja: CPF/CNPJ, e-mail, telefone (celular) ou chave aleatória.
-    // Exemplo de chave tipo e-mail: "contato@pointdord.com.br"
-    pixChave: "",
+    // Chave do tipo telefone usa o formato internacional: +55 + DDD + número.
+    pixChave: "+5571984468209",
 
     // Nome que aparece no app do banco ao pagar (máx. 25 caracteres, sem acento)
     pixNome: "POINT DO RD",

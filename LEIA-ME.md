@@ -103,12 +103,14 @@ No site, quando o cliente escolhe **PIX**, aparece um QR Code com o **total já 
 em `config.js`:
 
 ```js
-pixChave: "contato@pointdord.com.br",
+pixChave: "+5571984468209",   // chave telefone no formato internacional
 pixNome: "POINT DO RD",
 pixCidade: "SALVADOR"
 ```
 
-- `pixChave`: CPF/CNPJ, e-mail, telefone ou chave aleatória.
+- `pixChave`: CPF/CNPJ, e-mail ou chave aleatória (use a chave exatamente como está no banco).
+  Se a chave for **telefone**, use o formato internacional: `+55` + DDD + número, sem espaços
+  (ex.: `+5571984468209`).
 - `pixNome`: nome que aparece no app do banco (máx. 25 caracteres, sem acento).
 - `pixCidade`: cidade que aparece no app do banco (máx. 15 caracteres, sem acento).
 
