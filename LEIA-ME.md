@@ -169,11 +169,12 @@ Com o Firebase, o site fica em `https://pizzaria-rd.web.app`, instala no celular
 > **Por que UID e não e-mail?** O repositório é público. O UID é um identificador
 > aleatório e não expõe o e-mail pessoal do proprietário; o e-mail fica só no Firebase.
 >
-> **Situação atual:** o provedor E-mail/senha está ativo e o usuário `admin@pointdord.com`
-> já foi criado (UID `dbcAUPvHBQSQTggxkrrHapGNBAA2`, já configurado no site e nas regras).
-> Esse endereço é um exemplo e **não recebe mensagens**. Para o proprietário recuperar a
-> senha sozinho, crie o e-mail real em Authentication > Users, copie o novo UID e atualize
-> `config.js` e `firestore.rules`; depois apague o usuário antigo.
+> **Situação atual:** o provedor E-mail/senha está ativo e a conta do proprietário
+> (UID `whv1rlYIuPMLrfEN0TqqMj1M9V33`) já está configurada no site e nas regras.
+> O e-mail dessa conta **não é versionado** — ele existe apenas no Firebase. Como é um
+> endereço real, o link **“Esqueci minha senha”** do painel funciona normalmente.
+> Para trocar de conta: crie o usuário em Authentication > Users, copie o novo UID,
+> atualize `config.js` e `firestore.rules`, publique as regras e apague o usuário antigo.
 
 ### 3.5 Publicar
 

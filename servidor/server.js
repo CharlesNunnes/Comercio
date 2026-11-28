@@ -37,7 +37,7 @@ const CONFIG_PADRAO = {
         abrirGaveta: false
     },
     seguranca: { token: "" },
-    loja: { nome: "POINT DO RD", telefone: "(71) 98858-0935" }
+    loja: { nome: "POINT DO RD", telefone: "(71) 98795-0221" }
 };
 
 // ============================

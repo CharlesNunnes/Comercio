@@ -138,7 +138,7 @@ const NOMES_CATEGORIA = {
 // ============================
 const CONFIG = Object.assign({
     api: "",
-    whatsapp: "5571988580935",
+    whatsapp: "5571987950221",
     taxaEntrega: 0,
     tempoEntrega: "40 a 60 minutos",
     impressaoAutomatica: false,

@@ -11,7 +11,7 @@ window.POINT_RD = {
     api: "",
 
     // WhatsApp da loja (somente números, com 55 + DDD)
-    whatsapp: "5571988580935",
+    whatsapp: "5571987950221",
 
     // Taxa de entrega em reais (0 = grátis)
     taxaEntrega: 0,
@@ -33,7 +33,7 @@ window.POINT_RD = {
     // UID do proprietário no Firebase (Authentication > Users).
     // É um identificador público e NÃO revela o e-mail da conta.
     // Precisa ser o MESMO UID usado em firestore.rules.
-    adminUid: "dbcAUPvHBQSQTggxkrrHapGNBAA2",
+    adminUid: "whv1rlYIuPMLrfEN0TqqMj1M9V33",
 
     // ============================
     // PIX DA LOJA (opcional, mas recomendado)

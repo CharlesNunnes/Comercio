@@ -8,7 +8,7 @@ service cloud.firestore {
     // repositório. Precisa ser o MESMO UID de config.js (adminUid).
     function isProprietario() {
       return request.auth != null
-        && request.auth.uid == "dbcAUPvHBQSQTggxkrrHapGNBAA2";
+        && request.auth.uid == "whv1rlYIuPMLrfEN0TqqMj1M9V33";
     }
 
     function textoValido(valor, minimo, maximo) {
