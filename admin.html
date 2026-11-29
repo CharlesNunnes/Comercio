@@ -1060,6 +1060,9 @@ let audioCtx = null;
 function beep() {
     try {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        // Alguns navegadores criam o contexto "suspenso"; sem isso o aviso
+        // sonoro de pedido novo fica mudo.
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "sine";

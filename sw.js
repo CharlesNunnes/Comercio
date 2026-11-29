@@ -4,7 +4,7 @@
    mesmo com internet fraca (offline parcial).
    ============================================================ */
 
-const VERSAO = "point-do-rd-v27";
+const VERSAO = "point-do-rd-v28";
 const CACHE_APP = `${VERSAO}-app`;
 const CACHE_IMAGENS = `${VERSAO}-imagens`;
 
@@ -94,14 +94,24 @@ self.addEventListener("fetch", (event) => {
     // Páginas: rede primeiro (para ver o cardápio atualizado), cache como reserva.
     if (req.mode === "navigate") {
         event.respondWith((async () => {
+            const cache = await caches.open(CACHE_APP);
+            const caminho = new URL(req.url).pathname;
             try {
                 const resp = await fetch(req);
-                const cache = await caches.open(CACHE_APP);
-                cache.put("./index.html", resp.clone());
+                if (resp && resp.ok) {
+                    // Guarda cada página sob o próprio endereço. Antes o
+                    // admin.html era salvo como "index.html", e o site
+                    // abria o painel quando ficava sem internet.
+                    cache.put(caminho, resp.clone());
+                    if (caminho === "/" || caminho.endsWith("/index.html")) {
+                        cache.put("./index.html", resp.clone());
+                    }
+                }
                 return resp;
             } catch (e) {
-                const cache = await caches.open(CACHE_APP);
-                return (await cache.match("./index.html")) || Response.error();
+                return (await cache.match(caminho))
+                    || (await cache.match("./index.html"))
+                    || Response.error();
             }
         })());
         return;

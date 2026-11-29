@@ -26,9 +26,17 @@
         return window.FIREBASE_APP;
     }
 
+    /* Data local do dia. Não usamos toISOString() porque ele é UTC: em
+       Salvador (UTC-3) o dia "virava" às 21h e a numeração dos pedidos
+       reiniciava no meio do expediente. */
+    function dataLocalISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     /* Número do pedido do dia (1, 2, 3... reinicia a cada dia) */
     async function proximoNumero(db) {
-        const idDia = new Date().toISOString().slice(0, 10);
+        const idDia = dataLocalISO();
         const ref = db.collection("contadores").doc(idDia);
 
         const numero = await db.runTransaction(async (tx) => {

@@ -682,6 +682,14 @@ function atualizarTotaisCarrinho() {
 
     const itens = quantidadeItens();
     setText("mobile-cart-count", `${itens} ${itens === 1 ? "item" : "itens"}`);
+
+    // Se o cliente já está na etapa de pagamento, mantém resumo e PIX sincronizados
+    // ao adicionar/remover itens (senão o valor do PIX fica desatualizado).
+    const etapaPagamento = $("step-payment");
+    if (etapaPagamento && !etapaPagamento.classList.contains("hidden")) {
+        renderizarResumoItens();
+        alternarPix();
+    }
 }
 
 function atualizarCartCount() {
@@ -805,7 +813,7 @@ function voltarAoCarrinho() {
 
 function abrirResumo() {
     if (carrinho.length === 0) {
-        toast("Seu pedido está vazio. Escolha uma pizza primeiro!");
+        toast("Seu pedido está vazio. Escolha um item primeiro!");
         irParaPasso(1);
         return;
     }
@@ -814,7 +822,7 @@ function abrirResumo() {
 
 function irParaPagamento() {
     if (carrinho.length === 0) {
-        toast("Adicione uma pizza antes de finalizar.");
+        toast("Adicione um item antes de finalizar.");
         return;
     }
 
@@ -850,20 +858,31 @@ function atualizarPagamentoUI() {
     });
 }
 
-function renderPagamento() {
+function renderizarResumoItens() {
     const container = $("resumo-itens");
     if (!container) return;
 
-    container.innerHTML = carrinho.map((item) => `
+    container.innerHTML = carrinho.map((item) => {
+        const ehSalgado = item.tipo === "salgado";
+        const titulo = ehSalgado
+            ? item.nome
+            : `${item.tamanho.label} • ${item.tamanho.fatias} fatias`;
+        const detalhe = ehSalgado ? "Salgado" : item.sabores.join(", ");
+
+        return `
         <div class="resumo-linha">
             <div>
-                <span class="resumo-nome">${item.qtd}x ${item.tamanho.label} (${item.tamanho.fatias} fatias)</span>
-                <span class="resumo-detalhe">${item.sabores.join(", ")}</span>
+                <span class="resumo-nome">${item.qtd}x ${titulo}</span>
+                <span class="resumo-detalhe">${detalhe}</span>
             </div>
             <span class="resumo-valor">${moeda(item.preco * item.qtd)}</span>
         </div>
-    `).join("") || '<p class="carrinho-vazio">Nenhuma pizza no pedido.</p>';
+    `;
+    }).join("") || '<p class="carrinho-vazio">Nenhum item no pedido.</p>';
+}
 
+function renderPagamento() {
+    renderizarResumoItens();
     atualizarTotaisCarrinho();
     atualizarPagamentoUI();
     atualizarTroco();
@@ -900,6 +919,7 @@ function renderPixBox() {
     const codigo = $("pix-copia-codigo");
     const qr = $("pix-qr");
     const conteudo = document.querySelector("#pix-box .pix-content");
+    const AVISO_SEM_CHAVE = "A loja ainda não cadastrou a chave PIX. Finalize e combine pelo WhatsApp.";
 
     if (valorEl) valorEl.textContent = moeda(total);
 
@@ -909,7 +929,23 @@ function renderPixBox() {
         if (codigo) codigo.textContent = "—";
         if (qr) qr.innerHTML = "";
         if (conteudo) conteudo.classList.add("hidden");
-        if (aviso) aviso.classList.remove("hidden");
+        if (aviso) {
+            aviso.textContent = AVISO_SEM_CHAVE;
+            aviso.classList.remove("hidden");
+        }
+        return;
+    }
+
+    // Sem itens no pedido não existe valor para cobrar: evita gerar um
+    // QR Code de valor livre (o cliente poderia pagar qualquer quantia).
+    if (total <= 0) {
+        if (codigo) codigo.textContent = "—";
+        if (qr) qr.innerHTML = "";
+        if (conteudo) conteudo.classList.add("hidden");
+        if (aviso) {
+            aviso.textContent = "Adicione um item ao pedido para gerar o PIX.";
+            aviso.classList.remove("hidden");
+        }
         return;
     }
 

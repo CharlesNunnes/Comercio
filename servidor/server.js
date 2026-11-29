@@ -124,9 +124,16 @@ function dataHoje() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/* Data local (fuso da loja) a partir de um ISO em UTC. */
+function dataLocal(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function proximoNumero() {
     const hoje = dataHoje();
-    const doDia = pedidos.filter((p) => (p.criadoEm || "").slice(0, 10) === hoje);
+    const doDia = pedidos.filter((p) => dataLocal(p.criadoEm) === hoje);
     return doDia.length + 1;
 }
 
@@ -524,7 +531,7 @@ async function tratarApi(req, res, url) {
             ok: true,
             loja: config.loja.nome,
             impressora,
-            pedidosHoje: pedidos.filter((p) => (p.criadoEm || "").slice(0, 10) === hoje).length,
+            pedidosHoje: pedidos.filter((p) => dataLocal(p.criadoEm) === hoje).length,
             pendentes: pedidos.filter((p) => !p.impresso).length,
             hora: new Date().toISOString()
         });
