@@ -98,9 +98,13 @@ Se o cupom sair, está pronto.
 
 ## 2.2 PIX (QR Code para o cliente)
 
-No site, quando o cliente escolhe **PIX**, aparece um QR Code com o **total já incluído**
-(ao lado, um "PIX Copia e Cola" copiável). Para funcionar, cadastre a chave PIX da loja
-em `config.js`:
+No site, quando o cliente escolhe **PIX** e clica em **Pagar com PIX**, abre uma tela própria
+mostrando ao **cliente** um QR Code com o **total já incluído** (e um "PIX Copia e Cola"
+copiável). O QR Code paga **a loja** (a chave `pixChave` da loja); o código PIX **não é enviado
+para o WhatsApp** e nada vai para o dono antes do cliente confirmar. Depois de pagar, o cliente
+toca em **"Já paguei — enviar pedido"** (ou **"Pagar na entrega"**) e só então o pedido é
+enviado para a loja pelo WhatsApp (com `*Pagamento:* PIX (PIX pago)` ou `*Pagamento:* PIX (PIX na entrega)`).
+Para funcionar, cadastre a chave PIX da loja em `config.js`:
 
 ```js
 pixChave: "+5571984468209",   // chave telefone no formato internacional

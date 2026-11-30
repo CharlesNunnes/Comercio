@@ -526,6 +526,37 @@
         </div>
     </div>
 
+    <!-- MODAL DE PAGAMENTO PIX (o cliente paga a loja antes de enviar) -->
+    <div id="pix-modal" class="modal hidden" onclick="fecharPixModal(event)">
+        <div class="modal-content pix-modal-content" role="dialog" aria-modal="true" aria-labelledby="pix-modal-titulo" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div>
+                    <span class="eyebrow"><span class="eyebrow-dot"></span> Pagamento</span>
+                    <h3 id="pix-modal-titulo">Pague com PIX</h3>
+                </div>
+                <button type="button" class="modal-close" onclick="fecharPixModal()" aria-label="Fechar">&times;</button>
+            </div>
+            <p class="pix-modal-texto">Escaneie o QR Code ou copie o código no app do seu banco. O valor do pedido já está preenchido.</p>
+            <p class="pix-modal-valor" id="pix-modal-valor">R$ 0,00</p>
+            <div class="pix-modal-qr" id="pix-modal-qr" role="img" aria-label="QR Code PIX do pedido"></div>
+            <div class="pix-modal-copia">
+                <code id="pix-modal-codigo">—</code>
+                <button type="button" class="btn-copiar-pix" onclick="copiarPixModal()">
+                    <i class="fa-solid fa-copy"></i> Copiar
+                </button>
+            </div>
+            <p class="pix-modal-nota">Depois de pagar, toque em <strong>Já paguei</strong> para enviar o pedido para a loja. O código PIX fica só com você — ele não é enviado no WhatsApp.</p>
+            <div class="pix-modal-acoes">
+                <button type="button" class="btn btn-gold btn-lg" onclick="confirmarPixPago()">
+                    <i class="fa-solid fa-check"></i> Já paguei — enviar pedido
+                </button>
+                <button type="button" class="btn btn-ghost" onclick="confirmarPixNaEntrega()">
+                    Pagar na entrega
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL DE SUCESSO -->
     <div id="success-modal" class="modal hidden" onclick="fecharSucesso(event)">
         <div class="modal-content success-content" role="dialog" aria-modal="true" onclick="event.stopPropagation()">

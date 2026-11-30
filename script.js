@@ -161,6 +161,7 @@ let estado = {
 let carrinho = [];
 let impressoraOnline = null;
 let pedidoAtual = null;
+let enviandoPedido = false;
 let promptInstalacao = null;
 let filtroBusca = "";
 let filtroCategoria = "todos";
@@ -845,6 +846,7 @@ function selecionarPagamento(valor) {
     });
 
     atualizarTroco();
+    atualizarBotaoCheckout();
 }
 
 function atualizarPagamentoUI() {
@@ -856,6 +858,24 @@ function atualizarPagamentoUI() {
         radio.checked = marcado;
         if (card) card.classList.toggle("selected", marcado);
     });
+    atualizarBotaoCheckout();
+}
+
+/* O botão muda conforme a forma de pagamento: PIX abre o QR para o cliente pagar. */
+function atualizarBotaoCheckout() {
+    const btn = $("checkout-btn");
+    if (!btn) return;
+
+    const metodo = $("payment-method")?.value || "PIX";
+    const pixOk = typeof window.PointRDPix !== "undefined" && window.PointRDPix.configurado();
+
+    if (metodo === "PIX" && pixOk) {
+        btn.innerHTML = '<i class="fa-solid fa-qrcode"></i> Pagar com PIX';
+    } else if (impressoraOnline) {
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar pedido';
+    } else {
+        btn.innerHTML = '<i class="fa-brands fa-whatsapp"></i> Enviar pedido';
+    }
 }
 
 function renderizarResumoItens() {
@@ -977,7 +997,6 @@ function copiarPix() {
 // ============================
 async function verificarImpressora() {
     const statusEl = $("status-impressora");
-    const btn = $("checkout-btn");
     const ajuda = $("checkout-ajuda");
 
     if (!CONFIG.impressaoAutomatica) {
@@ -986,7 +1005,7 @@ async function verificarImpressora() {
             statusEl.className = "status-impressora offline";
             statusEl.innerHTML = '<i class="fa-brands fa-whatsapp"></i> Pedido será enviado pelo WhatsApp.';
         }
-        if (btn) btn.innerHTML = '<i class="fa-brands fa-whatsapp"></i> Enviar pedido';
+        atualizarBotaoCheckout();
         if (ajuda) ajuda.textContent = "Você será direcionado para o WhatsApp da loja.";
         return;
     }
@@ -1016,11 +1035,8 @@ async function verificarImpressora() {
             }
         }
 
-        if (btn) {
-            btn.innerHTML = impressoraOnline
-                ? '<i class="fa-solid fa-paper-plane"></i> Enviar pedido'
-                : '<i class="fa-brands fa-whatsapp"></i> Enviar pedido';
-        }
+        // O botão final é ajustado por atualizarBotaoCheckout() conforme a forma de pagamento.
+        atualizarBotaoCheckout();
         if (ajuda) {
             ajuda.textContent = impressoraOnline
                 ? "O pedido vai direto para a impressora da cozinha."
@@ -1032,8 +1048,8 @@ async function verificarImpressora() {
             statusEl.className = "status-impressora offline";
             statusEl.innerHTML = '<i class="fa-brands fa-whatsapp"></i> Enviaremos seu pedido pelo WhatsApp.';
         }
-        if (btn) btn.innerHTML = '<i class="fa-brands fa-whatsapp"></i> Enviar pedido';
         if (ajuda) ajuda.textContent = "Servidor de impressão indisponível. O pedido será enviado pelo WhatsApp.";
+        atualizarBotaoCheckout();
     } finally {
         clearTimeout(timeout);
     }
@@ -1147,6 +1163,9 @@ function mensagemWhatsapp(pedido) {
     msg += `\n*TOTAL:* ${moeda(pedido.total)}\n`;
     msg += `\n*Endereço:* ${pedido.endereco}\n`;
     msg += `*Pagamento:* ${pedido.pagamento}`;
+    if (pedido.pagamento === "PIX" && typeof pedido.pixPago === "boolean") {
+        msg += pedido.pixPago ? " (PIX pago)" : " (PIX na entrega)";
+    }
     if (pedido.troco) msg += ` (troco para ${pedido.troco})`;
     if (pedido.observacao) msg += `\n*Obs:* ${pedido.observacao}`;
 
@@ -1178,44 +1197,123 @@ async function finalizarPedido() {
 
     pedidoAtual = pedido;
 
-    // Salva o pedido no Firestore (se o Firebase estiver configurado).
-    // Não bloqueia o WhatsApp: se falhar, o pedido chega pela mensagem mesmo assim.
-    const salvamento = window.PointRDFirebase
-        ? window.PointRDFirebase.salvarPedido(pedido)
-        : null;
+    // PIX: o QR Code é para o CLIENTE pagar a loja. Mostramos o pagamento
+    // antes de enviar qualquer coisa para o WhatsApp da loja. O código PIX
+    // nunca é colocado na mensagem do pedido.
+    const pixDisponivel = typeof window.PointRDPix !== "undefined"
+        && window.PointRDPix.configurado();
 
-    // Sem impressora: abre o WhatsApp na hora (mesmo clique, sem bloqueio de pop-up).
-    if (!CONFIG.impressaoAutomatica) {
-        const abriu = abrirWhatsapp(pedido);
-        mostrarSucesso(null, { whatsappAberto: abriu });
-
-        if (salvamento && typeof salvamento.then === "function") {
-            salvamento.then((resultado) => {
-                if (resultado && resultado.numero) atualizarNumeroSucesso(resultado.numero);
-            }).catch(() => {});
-        }
+    if (pedido.pagamento === "PIX" && pixDisponivel && pedido.total > 0) {
+        abrirPixModal(pedido);
         return;
     }
 
-    const btn = $("checkout-btn");
-    const textoOriginal = btn ? btn.innerHTML : "";
-    if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Enviando...';
+    await enviarPedido(pedido);
+}
+
+/* Mostra o PIX para o cliente pagar. Só depois ele escolhe enviar o pedido. */
+function abrirPixModal(pedido) {
+    const modal = $("pix-modal");
+    if (!modal) {
+        enviarPedido(pedido);
+        return;
     }
 
+    const valor = $("pix-modal-valor");
+    const qr = $("pix-modal-qr");
+    const codigo = $("pix-modal-codigo");
+    const payload = window.PointRDPix.montarParaLoja(pedido.total);
+
+    if (valor) valor.textContent = moeda(pedido.total);
+    if (codigo) codigo.textContent = payload || "—";
+    if (qr) window.PointRDPix.renderizarQR(qr, payload);
+
+    modal.classList.remove("hidden");
+    travarScroll(true);
+}
+
+function fecharPixModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+    const modal = $("pix-modal");
+    if (modal) modal.classList.add("hidden");
+    if (!document.querySelector(".modal:not(.hidden)")) travarScroll(false);
+}
+
+function copiarPixModal() {
+    const codigo = $("pix-modal-codigo");
+    const texto = codigo ? codigo.textContent.trim() : "";
+
+    if (!texto || texto === "—") {
+        toast("Não foi possível gerar o código PIX.");
+        return;
+    }
+
+    window.PointRDPix.copiar(texto).then((ok) => {
+        toast(ok ? "Código PIX copiado!" : "Não foi possível copiar. Pressione e segure o código.");
+    });
+}
+
+function confirmarPixPago() {
+    if (!pedidoAtual) return;
+    fecharPixModal();
+    pedidoAtual.pixPago = true;
+    enviarPedido(pedidoAtual);
+}
+
+function confirmarPixNaEntrega() {
+    if (!pedidoAtual) return;
+    fecharPixModal();
+    pedidoAtual.pixPago = false;
+    enviarPedido(pedidoAtual);
+}
+
+/* Salva o pedido e envia para a loja (WhatsApp ou impressora). */
+async function enviarPedido(pedido) {
+    if (enviandoPedido) return;
+    enviandoPedido = true;
+
     try {
-        const resultado = await enviarParaImpressora(pedido);
-        pedidoAtual = Object.assign({}, pedido, resultado);
-        mostrarSucesso(resultado);
-    } catch (erro) {
-        console.warn("Impressão indisponível, usando WhatsApp:", erro.message);
-        mostrarSucesso(null);
-    } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = textoOriginal;
+        // Salva o pedido no Firestore (se o Firebase estiver configurado).
+        // Não bloqueia o WhatsApp: se falhar, o pedido chega pela mensagem mesmo assim.
+        const salvamento = window.PointRDFirebase
+            ? window.PointRDFirebase.salvarPedido(pedido)
+            : null;
+
+        // Sem impressora: abre o WhatsApp na hora (mesmo clique, sem bloqueio de pop-up).
+        if (!CONFIG.impressaoAutomatica) {
+            const abriu = abrirWhatsapp(pedido);
+            mostrarSucesso(null, { whatsappAberto: abriu });
+
+            if (salvamento && typeof salvamento.then === "function") {
+                salvamento.then((resultado) => {
+                    if (resultado && resultado.numero) atualizarNumeroSucesso(resultado.numero);
+                }).catch(() => {});
+            }
+            return;
         }
+
+        const btn = $("checkout-btn");
+        const textoOriginal = btn ? btn.innerHTML : "";
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Enviando...';
+        }
+
+        try {
+            const resultado = await enviarParaImpressora(pedido);
+            pedidoAtual = Object.assign({}, pedido, resultado);
+            mostrarSucesso(resultado);
+        } catch (erro) {
+            console.warn("Impressão indisponível, usando WhatsApp:", erro.message);
+            mostrarSucesso(null);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = textoOriginal;
+            }
+        }
+    } finally {
+        enviandoPedido = false;
     }
 }
 
@@ -1464,6 +1562,7 @@ document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     fecharModalCarrinho();
     fecharSucesso();
+    fecharPixModal();
     fecharMenu();
 });
 
@@ -1502,6 +1601,10 @@ Object.assign(window, {
     alternarPix,
     copiarPix,
     finalizarPedido,
+    fecharPixModal,
+    copiarPixModal,
+    confirmarPixPago,
+    confirmarPixNaEntrega,
     fecharSucesso,
     novoPedido,
     instalarApp,

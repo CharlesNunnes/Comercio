@@ -2078,6 +2078,89 @@ h1, h2, h3, h4 {
     border-radius: 10px;
 }
 
+/* PIX no modal de pagamento (o cliente paga antes de enviar o pedido) */
+.pix-modal-content {
+    max-width: 460px;
+    text-align: center;
+}
+
+.pix-modal-content .modal-header {
+    text-align: left;
+}
+
+.pix-modal-texto {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    margin: 12px 0 14px;
+}
+
+.pix-modal-valor {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 14px;
+}
+
+.pix-modal-qr {
+    background: #fff;
+    padding: 10px;
+    border-radius: 12px;
+    width: 220px;
+    height: 220px;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pix-modal-qr img,
+.pix-modal-qr canvas {
+    display: block;
+    max-width: 100%;
+}
+
+.pix-modal-copia {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.pix-modal-copia code {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg);
+    color: var(--gold);
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.62rem;
+    line-height: 1.4;
+    word-break: break-all;
+    text-align: left;
+    user-select: all;
+    max-height: 74px;
+    overflow-y: auto;
+}
+
+.pix-modal-nota {
+    color: var(--muted-2);
+    font-size: 0.76rem;
+    line-height: 1.45;
+    margin-bottom: 14px;
+}
+
+.pix-modal-acoes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pix-modal-acoes .btn {
+    width: 100%;
+}
+
 /* Status / envio */
 .status-impressora {
     display: flex;
@@ -3468,6 +3551,15 @@ h1, h2, h3, h4 {
     .pix-copia {
         flex-direction: column;
         width: 100%;
+    }
+
+    .pix-modal-copia {
+        flex-direction: column;
+    }
+
+    .pix-modal-qr {
+        width: 200px;
+        height: 200px;
     }
 
     .btn-copiar-pix {
